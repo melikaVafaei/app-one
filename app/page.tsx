@@ -1,36 +1,33 @@
-// صفحه‌ی اصلی app-one — «کلاینت»: یادداشت‌ها را با core از دروازه می‌گیرد
-// و داخل AppFrame + UserMenu از ui-shared نشان می‌دهد.
-// مرورگر کوکی sessionId را همراه fetch می‌فرستد؛ اگر ۴۰۱ بیاید، گارد مرکزی
-// (lib/client.ts) به /app-one/login می‌فرستد.
+
 "use client";
 
 import { useEffect, useState } from "react";
-import { AppFrame, UserMenu } from "@mz/ui-shared";
+import { AppFrame, useSession, useMzEvent } from "@mz/ui-shared";
 import { api } from "../lib/client";
 
 type Notebook = { id: number; title: string; updatedAt: string };
 
 export default function Home() {
+  const { username } = useSession() ?? {}; // username from base hook (react-query /v1/me)
+  const greet = useMzEvent("greeting"); // child→parent event
   const [notebooks, setNotebooks] = useState<Notebook[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     api
-      .get<{ notebooks: Notebook[] }>("/v1/notebooks")
+      .get<{ notebooks: Notebook[] }>("/notebooks")
       .then((r) => setNotebooks(r.notebooks))
       .catch(() => {
-        /* گارد مرکزی ۴۰۱ در lib/client.ts هدایت را انجام می‌دهد */
       })
       .finally(() => setLoading(false));
   }, []);
 
   return (
-    <AppFrame
-      brand="app-one"
-      basePath="/app-one"
-      user={<UserMenu username="علی" />}
-    >
-      {/* نشانِ نسخه — فقط در app-one؛ تا استقلالِ به‌روزرسانی را ببینیم */}
+    <AppFrame brand="app-one" basePath="/app-one">
+      <h1 style={{ color: "#621247" }}>
+        سلام {username ?? "…"} 👋
+      </h1>
+      <p style={{ color: "#666" }}>اسم از هوکِ بیس (react-query → /v1/me) آمده، نه از این اپ.</p>
       <div
         style={{
           background: "#d9f99d",
@@ -43,13 +40,23 @@ export default function Home() {
       >
         نسخه ۲ — این تغییر فقط در <strong>app-one</strong> است
       </div>
-      <h1
+      <div style={{ marginBottom: 12 }}>
+        <button
+          type="button"
+          onClick={() => greet.emit({ from: "app-one", msg: "سلام از اپ یک 👋" })}
+          style={{ background: "#2b6cb0", color: "#fff", border: 0, borderRadius: 6, padding: "8px 14px", cursor: "pointer" }}
+        >
+          فرستادن پیام به والد (هدر بیس)
+        </button>
+        {greet.payload ? <span style={{ marginInlineStart: 10, color: "#333" }}>والد دریافت کرد: «{greet.payload.msg}»</span> : null}
+      </div>
+      <h2
         style={{
           color: "#621247",
         }}
       >
         یادداشت‌های من
-      </h1>
+      </h2>
       {loading ? <p>در حال بارگذاری…</p> : null}
       <ul>
         {notebooks.map((n) => (
