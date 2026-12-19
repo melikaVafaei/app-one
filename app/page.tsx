@@ -8,7 +8,7 @@ import { api } from "../lib/client";
 type Notebook = { id: number; title: string; updatedAt: string };
 
 export default function Home() {
-  const { username } = useSession() ?? {}; // username from base hook (react-query /v1/me)
+  const { user: user, loading: sessionLoading } = useSession(); // base hook → /v1/me
   const greet = useMzEvent("greeting"); // child→parent event
   const [notebooks, setNotebooks] = useState<Notebook[]>([]);
   const [loading, setLoading] = useState(true);
@@ -25,7 +25,7 @@ export default function Home() {
   return (
     <AppFrame brand="app-one" basePath="/app-one">
       <h1 style={{ color: "#621247" }}>
-        سلام {username ?? "…"} 👋
+        {sessionLoading ? "در حال خواندن…" : `سلام ${user?.username ?? ""} 👋`}
       </h1>
       <p style={{ color: "#666" }}>اسم از هوکِ بیس (react-query → /v1/me) آمده، نه از این اپ.</p>
       <div
